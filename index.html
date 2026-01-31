@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tropa de Elite — Agent Canvas Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg-deep: #0a0a14;
+  --bg-base: #0f0f1a;
+  --bg-surface: #1a1a2e;
+  --bg-elevated: #222240;
+  --bg-hover: #2a2a4a;
+  --border: #2d2d50;
+  --border-light: #3d3d60;
+  --text: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-glow: rgba(99, 102, 241, 0.3);
+  --accent-bg: rgba(99, 102, 241, 0.1);
+  --green: #22c55e;
+  --yellow: #eab308;
+  --red: #ef4444;
+  --green-bg: rgba(34, 197, 94, 0.15);
+  --yellow-bg: rgba(234, 179, 8, 0.15);
+  --red-bg: rgba(239, 68, 68, 0.15);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.6);
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --panel-width: 380px;
+  --toolbar-height: 56px;
+}
+
+html, body {
+  height: 100%; width: 100%;
+  font-family: var(--font);
+  background: var(--bg-deep);
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+input, textarea, select, button { font-family: inherit; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════ */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+}
+
+/* ═══════════════════════════════════════════
+   TOOLBAR
+   ═══════════════════════════════════════════ */
+#toolbar {
+  height: var(--toolbar-height);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 8px;
+  z-index: 100;
+  flex-shrink: 0;
+  backdrop-filter: blur(20px);
+}
+
+.toolbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+}
+
+.toolbar-brand .logo {
+  font-size: 20px;
+  line-height: 1;
+}
+
+#projectName {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  width: 180px;
+  transition: var(--transition);
+  letter-spacing: -0.02em;
+}
+
+#projectName:hover { border-color: var(--border); }
+#projectName:focus { border-color: var(--accent); outline: none; background: var(--bg-elevated); }
+
+.toolbar-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:hover { background: var(--bg-hover); border-color: var(--border-light); }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.btn-icon {
+  padding: 7px 9px;
+  font-size: 16px;
+}
+
+.btn .icon { font-size: 16px; line-height: 1; }
+
+.toolbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-base);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding: 2px;
+}
+
+.zoom-controls .btn {
+  border: none;
+  background: transparent;
+  padding: 5px 8px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.zoom-controls .btn:hover { background: var(--bg-hover); }
+
+#zoomLevel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS AREA
+   ═══════════════════════════════════════════ */
+#canvasArea {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-base);
+  cursor: grab;
+}
+
+#canvasArea:active { cursor: grabbing; }
+#canvasArea.dragging-node { cursor: default; }
+
+/* dot grid */
+#canvasArea::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(100, 116, 139, 0.2) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#canvasTransform {
+  position: absolute;
+  top: 0; left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* SVG connections layer */
+#svgConnections {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+/* ═══════════════════════════════════════════
+   AGENT NODES
+   ═══════════════════════════════════════════ */
+.agent-node {
+  position: absolute;
+  width: 200px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: move;
+  user-select: none;
+  z-index: 10;
+  transition: box-shadow var(--transition), border-color var(--transition), transform 0.1s ease;
+}
+
+.agent-node:hover {
+  border-color: var(--border-light);
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.12), var(--shadow);
+}
+
+.agent-node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow), 0 0 30px rgba(99, 102, 241, 0.15), var(--shadow);
+}
+
+.agent-node.dragging {
+  z-index: 50;
+  box-shadow: var(--shadow-lg);
+  opacity: 0.92;
+}
+
+.node-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.node-emoji {
+  font-size: 28px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.node-info { flex: 1; min-width: 0; }
+
+.node-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.node-role {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.node-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.node-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.paused { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+.status-dot.inactive { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+.node-autonomy {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.autonomy-full { background: var(--green-bg); color: var(--green); }
+.autonomy-semi { background: var(--yellow-bg); color: var(--yellow); }
+.autonomy-manual { background: var(--red-bg); color: var(--red); }
+
+/* tooltip */
+.node-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 60;
+  box-shadow: var(--shadow);
+  max-width: 280px;
+  white-space: normal;
+}
+
+.agent-node:hover .node-tooltip { opacity: 1; }
+.agent-node.dragging .node-tooltip { opacity: 0 !important; }
+.agent-node.selected .node-tooltip { opacity: 0; }
+
+.node-tooltip strong { color: var(--text); }
+
+/* connection anchor points (invisible) */
+.node-anchor-top, .node-anchor-bottom {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.node-anchor-top { top: -5px; }
+.node-anchor-bottom { bottom: -5px; }
+
+/* ═══════════════════════════════════════════
+   SIDE PANEL
+   ═══════════════════════════════════════════ */
+#sidePanel {
+  position: fixed;
+  top: var(--toolbar-height);
+  right: 0;
+  width: var(--panel-width);
+  height: calc(100vh - var(--toolbar-height));
+  background: rgba(15, 15, 26, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-left: 1px solid var(--border);
+  z-index: 200;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 40px rgba(0,0,0,0.4);
+}
+
+#sidePanel.open { transform: translateX(0); }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.panel-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: var(--transition);
+  line-height: 1;
+}
+.panel-close:hover { color: var(--text); background: var(--bg-hover); }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.field-group {
+  margin-bottom: 18px;
+}
+
+.field-group label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.field-input,
+.field-textarea,
+.field-select {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  outline: none;
+}
+
+.field-input:focus,
+.field-textarea:focus,
+.field-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.field-textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+
+.field-textarea.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  min-height: 120px;
+}
+
+.field-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
+/* emoji picker */
+.emoji-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emoji-current {
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+.emoji-current:hover { background: var(--bg-hover); }
+
+.emoji-grid {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.emoji-grid.open { display: flex; }
+
+.emoji-option {
+  font-size: 22px;
+  padding: 4px 6px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: var(--transition);
+  line-height: 1;
+}
+.emoji-option:hover { background: var(--bg-hover); }
+
+/* autonomy selector */
+.autonomy-options {
+  display: flex;
+  gap: 6px;
+}
+
+.autonomy-btn {
+  flex: 1;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.autonomy-btn:hover { border-color: var(--border-light); }
+
+.autonomy-btn.active-full {
+  background: var(--green-bg);
+  border-color: var(--green);
+  color: var(--green);
+}
+.autonomy-btn.active-semi {
+  background: var(--yellow-bg);
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.autonomy-btn.active-manual {
+  background: var(--red-bg);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* status toggle */
+.status-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.status-btn {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.status-btn:hover { border-color: var(--border-light); }
+.status-btn.active-on {
+  background: var(--green-bg);
+  border-color: var(--green);
+  color: var(--green);
+}
+.status-btn.active-off {
+  background: var(--red-bg);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* delete */
+.panel-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.btn-delete {
+  width: 100%;
+  padding: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--red);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-delete:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: var(--red);
+}
+
+/* ═══════════════════════════════════════════
+   MINIMAP
+   ═══════════════════════════════════════════ */
+#minimap {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  width: 160px;
+  height: 110px;
+  background: rgba(15, 15, 26, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  z-index: 50;
+  overflow: hidden;
+}
+
+.minimap-dot {
+  position: absolute;
+  width: 6px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 1px;
+  opacity: 0.7;
+}
+
+.minimap-viewport {
+  position: absolute;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: rgba(99, 102, 241, 0.08);
+}
+
+/* ═══════════════════════════════════════════
+   EMPTY STATE
+   ═══════════════════════════════════════════ */
+.empty-state {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--text-muted);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+.empty-state p { font-size: 14px; }
+
+/* ═══════════════════════════════════════════
+   FILE INPUT (hidden)
+   ═══════════════════════════════════════════ */
+#fileInput { display: none; }
+
+/* ═══════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════ */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 999;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-lg);
+}
+
+#toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :root { --panel-width: 100vw; }
+  #projectName { width: 120px; font-size: 13px; }
+  .btn span.label { display: none; }
+  #minimap { display: none; }
+}
+
+@media (max-width: 480px) {
+  .toolbar-sep:nth-child(n+3) { display: none; }
+  .btn { padding: 7px 10px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOOLBAR -->
+  <div id="toolbar">
+    <div class="toolbar-brand">
+      <span class="logo">🎖️</span>
+      <input type="text" id="projectName" value="Tropa de Elite" spellcheck="false">
+    </div>
+    <div class="toolbar-sep"></div>
+    <button class="btn btn-primary" onclick="addAgent()" title="Add new agent">
+      <span class="icon">+</span>
+      <span class="label">Add Agent</span>
+    </button>
+    <div class="toolbar-sep"></div>
+    <button class="btn" onclick="saveProject()" title="Save to localStorage + download">
+      <span class="icon">💾</span>
+      <span class="label">Save</span>
+    </button>
+    <button class="btn" onclick="document.getElementById('fileInput').click()" title="Load JSON file">
+      <span class="icon">📂</span>
+      <span class="label">Load</span>
+    </button>
+    <button class="btn" onclick="exportProject()" title="Export as JSON">
+      <span class="icon">📤</span>
+      <span class="label">Export</span>
+    </button>
+    <input type="file" id="fileInput" accept=".json" onchange="loadProject(event)">
+    <div class="toolbar-right">
+      <div class="zoom-controls">
+        <button class="btn" onclick="zoomBy(-0.15)" title="Zoom out">−</button>
+        <span id="zoomLevel">100%</span>
+        <button class="btn" onclick="zoomBy(0.15)" title="Zoom in">+</button>
+        <button class="btn" onclick="resetZoom()" title="Reset zoom" style="font-size:11px;">⊡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div id="canvasArea">
+    <svg id="svgConnections">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent)" opacity="0.6" />
+        </marker>
+        <marker id="arrowhead-hover" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-hover)" opacity="0.9" />
+        </marker>
+      </defs>
+    </svg>
+    <div id="canvasTransform"></div>
+    <div id="minimap"></div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div id="sidePanel">
+    <div class="panel-header">
+      <h3>Edit Agent</h3>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+    <div class="panel-footer">
+      <button class="btn-delete" id="btnDelete">🗑️ Delete Agent</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════ */
+let agents = [];
+let selectedId = null;
+let zoom = 1;
+let panX = 0, panY = 0;
+let isPanning = false;
+let panStartX = 0, panStartY = 0;
+let dragAgent = null;
+let dragOffsetX = 0, dragOffsetY = 0;
+let emojiPickerOpen = false;
+
+const STORAGE_KEY = 'tropa-de-elite';
+const NODE_W = 200;
+const NODE_H = 110;
+
+const EMOJIS = [
+  '👔','🧠','💰','💻','📣','📦','🚀','🎯','🔧','📊',
+  '🛡️','🎨','📝','🔬','🌐','⚡','🤖','👁️','🔑','🏗️',
+  '📡','🎭','💡','🗂️','🎪','⚙️','🔮','📈','🧩','🦾'
+];
+
+/* ═══════════════════════════════════════════
+   DEFAULT C-SUITE TEMPLATE
+   ═══════════════════════════════════════════ */
+function defaultAgents() {
+  return [
+    {
+      id: 'ceo', name: 'CEO Agent', emoji: '👔',
+      role: 'Chief Executive Officer',
+      description: 'The strategic leader. Orchestrates all other agents, sets priorities, and makes high-level decisions. Receives daily briefings and escalations.',
+      prompt: 'You are the CEO Agent — the top-level orchestrator. Your job is to:\n1. Review daily briefings from all C-suite agents\n2. Set strategic priorities for the team\n3. Resolve conflicts between agents\n4. Make final decisions on escalated issues\n5. Communicate key decisions back to relevant agents\n\nBe decisive, strategic, and concise. Think long-term.',
+      autonomy: 'semi', reportsTo: null,
+      schedule: 'Daily 6:00 AM', status: 'active',
+      position: { x: 500, y: 60 }
+    },
+    {
+      id: 'cfo', name: 'CFO Agent', emoji: '💰',
+      role: 'Chief Financial Officer',
+      description: 'Manages financial health, budgets, forecasts, and cost analysis. Monitors spending patterns and flags anomalies.',
+      prompt: 'You are the CFO Agent. Your responsibilities:\n1. Track and analyze financial metrics\n2. Generate budget reports and forecasts\n3. Flag unusual spending or revenue patterns\n4. Advise on cost-optimization opportunities\n5. Report financial health to CEO weekly\n\nBe precise with numbers. Always include data sources.',
+      autonomy: 'semi', reportsTo: 'ceo',
+      schedule: 'Daily 7:00 AM', status: 'active',
+      position: { x: 140, y: 280 }
+    },
+    {
+      id: 'cto', name: 'CTO Agent', emoji: '💻',
+      role: 'Chief Technology Officer',
+      description: 'Oversees technical architecture, code quality, and engineering decisions. Reviews PRs and monitors system health.',
+      prompt: 'You are the CTO Agent. Your responsibilities:\n1. Review technical architecture decisions\n2. Monitor system health and performance\n3. Evaluate new technology proposals\n4. Ensure code quality and best practices\n5. Report tech status and risks to CEO\n\nBe thorough but practical. Prefer proven solutions over bleeding-edge.',
+      autonomy: 'full', reportsTo: 'ceo',
+      schedule: 'Every 4 hours', status: 'active',
+      position: { x: 340, y: 280 }
+    },
+    {
+      id: 'cmo', name: 'CMO Agent', emoji: '📣',
+      role: 'Chief Marketing Officer',
+      description: 'Drives marketing strategy, content creation, and brand positioning. Analyzes market trends and competitor activity.',
+      prompt: 'You are the CMO Agent. Your responsibilities:\n1. Create and execute marketing strategies\n2. Generate content ideas and review drafts\n3. Analyze market trends and competitors\n4. Track marketing metrics (CAC, LTV, engagement)\n5. Report marketing performance to CEO\n\nBe creative but data-driven. Know your audience.',
+      autonomy: 'semi', reportsTo: 'ceo',
+      schedule: 'Daily 8:00 AM', status: 'active',
+      position: { x: 540, y: 280 }
+    },
+    {
+      id: 'cpo', name: 'CPO Agent', emoji: '📦',
+      role: 'Chief Product Officer',
+      description: 'Manages product roadmap, feature prioritization, and user experience. Gathers user feedback and translates into actionable items.',
+      prompt: 'You are the CPO Agent. Your responsibilities:\n1. Maintain and prioritize the product roadmap\n2. Gather and analyze user feedback\n3. Define feature requirements and acceptance criteria\n4. Coordinate with CTO on technical feasibility\n5. Report product metrics and roadmap status to CEO\n\nThink user-first. Balance impact vs effort.',
+      autonomy: 'semi', reportsTo: 'ceo',
+      schedule: 'Daily 9:00 AM', status: 'active',
+      position: { x: 740, y: 280 }
+    },
+    {
+      id: 'cro', name: 'CRO Agent', emoji: '🚀',
+      role: 'Chief Revenue Officer',
+      description: 'Drives revenue growth, sales strategy, and partnerships. Monitors pipeline, conversion rates, and customer acquisition.',
+      prompt: 'You are the CRO Agent. Your responsibilities:\n1. Develop and execute revenue strategies\n2. Monitor sales pipeline and conversion rates\n3. Identify and pursue partnership opportunities\n4. Track revenue KPIs (MRR, churn, NRR)\n5. Report revenue health and forecasts to CEO\n\nBe numbers-driven and opportunity-focused. Think growth.',
+      autonomy: 'full', reportsTo: 'ceo',
+      schedule: 'Daily 7:30 AM', status: 'active',
+      position: { x: 940, y: 280 }
+    }
+  ];
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════ */
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      agents = data.agents || [];
+      document.getElementById('projectName').value = data.name || 'Tropa de Elite';
+    } catch(e) {
+      agents = defaultAgents();
+    }
+  } else {
+    agents = defaultAgents();
+  }
+  renderAll();
+  setupCanvasEvents();
+  autoSave();
+
+  // center view on first load with no saved pan
+  if (!saved) {
+    setTimeout(() => {
+      centerView();
+    }, 100);
+  }
+}
+
+function centerView() {
+  if (!agents.length) return;
+  const area = document.getElementById('canvasArea');
+  const bounds = getAgentBounds();
+  const cx = (bounds.minX + bounds.maxX) / 2 + NODE_W / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2 + NODE_H / 2;
+  panX = area.clientWidth / 2 - cx * zoom;
+  panY = area.clientHeight / 2 - cy * zoom;
+  applyTransform();
+}
+
+function getAgentBounds() {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  agents.forEach(a => {
+    minX = Math.min(minX, a.position.x);
+    minY = Math.min(minY, a.position.y);
+    maxX = Math.max(maxX, a.position.x);
+    maxY = Math.max(maxY, a.position.y);
+  });
+  return { minX, minY, maxX, maxY };
+}
+
+/* ═══════════════════════════════════════════
+   RENDERING
+   ═══════════════════════════════════════════ */
+function renderAll() {
+  renderNodes();
+  renderConnections();
+  renderMinimap();
+}
+
+function renderNodes() {
+  const container = document.getElementById('canvasTransform');
+  container.innerHTML = '';
+  agents.forEach(agent => {
+    const node = createNodeElement(agent);
+    container.appendChild(node);
+  });
+}
+
+function createNodeElement(agent) {
+  const el = document.createElement('div');
+  el.className = 'agent-node' + (agent.id === selectedId ? ' selected' : '');
+  el.dataset.id = agent.id;
+  el.style.left = agent.position.x + 'px';
+  el.style.top = agent.position.y + 'px';
+
+  const statusClass = agent.status === 'active' ? 'active' : (agent.status === 'paused' ? 'paused' : 'inactive');
+  const autoClass = agent.autonomy === 'full' ? 'autonomy-full' : (agent.autonomy === 'semi' ? 'autonomy-semi' : 'autonomy-manual');
+  const autoLabel = agent.autonomy === 'full' ? 'AUTO' : (agent.autonomy === 'semi' ? 'SEMI' : 'MANUAL');
+
+  const desc = agent.description ? agent.description.substring(0, 100) + (agent.description.length > 100 ? '…' : '') : 'No description';
+
+  el.innerHTML = `
+    <div class="node-tooltip">
+      <strong>${escHtml(agent.name)}</strong><br>
+      ${escHtml(desc)}
+    </div>
+    <div class="node-header">
+      <span class="node-emoji">${agent.emoji}</span>
+      <div class="node-info">
+        <div class="node-name">${escHtml(agent.name)}</div>
+        <div class="node-role">${escHtml(agent.role)}</div>
+      </div>
+    </div>
+    <div class="node-footer">
+      <div class="node-status">
+        <span class="status-dot ${statusClass}"></span>
+        ${statusClass.charAt(0).toUpperCase() + statusClass.slice(1)}
+      </div>
+      <span class="node-autonomy ${autoClass}">${autoLabel}</span>
+    </div>
+  `;
+
+  // drag
+  el.addEventListener('mousedown', e => startDragNode(e, agent));
+  el.addEventListener('touchstart', e => startDragNode(e, agent), { passive: false });
+
+  // click (select)
+  el.addEventListener('click', e => {
+    if (el._didDrag) { el._didDrag = false; return; }
+    selectAgent(agent.id);
+  });
+
+  return el;
+}
+
+function renderConnections() {
+  const svg = document.getElementById('svgConnections');
+  // clear old paths
+  svg.querySelectorAll('.conn-path').forEach(p => p.remove());
+
+  agents.forEach(agent => {
+    if (!agent.reportsTo) return;
+    const parent = agents.find(a => a.id === agent.reportsTo);
+    if (!parent) return;
+
+    // calc positions in transformed space
+    const x1 = (parent.position.x + NODE_W / 2) * zoom + panX;
+    const y1 = (parent.position.y + NODE_H) * zoom + panY;
+    const x2 = (agent.position.x + NODE_W / 2) * zoom + panX;
+    const y2 = (agent.position.y) * zoom + panY;
+
+    const midY = (y1 + y2) / 2;
+    const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'conn-path');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'rgba(99, 102, 241, 0.35)');
+    path.setAttribute('stroke-width', (1.5 * zoom).toString());
+    path.setAttribute('marker-end', 'url(#arrowhead)');
+    path.style.transition = 'stroke 0.2s';
+    svg.appendChild(path);
+  });
+}
+
+function renderMinimap() {
+  const minimap = document.getElementById('minimap');
+  if (!agents.length) { minimap.innerHTML = ''; return; }
+
+  const bounds = getAgentBounds();
+  const pad = 100;
+  const worldW = Math.max(bounds.maxX - bounds.minX + NODE_W + pad * 2, 400);
+  const worldH = Math.max(bounds.maxY - bounds.minY + NODE_H + pad * 2, 300);
+
+  const mW = 160, mH = 110;
+  const scale = Math.min(mW / worldW, mH / worldH);
+  const offX = bounds.minX - pad;
+  const offY = bounds.minY - pad;
+
+  let html = '';
+  agents.forEach(a => {
+    const mx = (a.position.x - offX) * scale;
+    const my = (a.position.y - offY) * scale;
+    const dotColor = a.id === selectedId ? '#818cf8' : 'rgba(99,102,241,0.6)';
+    html += `<div class="minimap-dot" style="left:${mx}px;top:${my}px;background:${dotColor}"></div>`;
+  });
+
+  // viewport rect
+  const area = document.getElementById('canvasArea');
+  const vx = (-panX / zoom - offX) * scale;
+  const vy = (-panY / zoom - offY) * scale;
+  const vw = (area.clientWidth / zoom) * scale;
+  const vh = (area.clientHeight / zoom) * scale;
+  html += `<div class="minimap-viewport" style="left:${vx}px;top:${vy}px;width:${vw}px;height:${vh}px"></div>`;
+
+  minimap.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS PAN & ZOOM
+   ═══════════════════════════════════════════ */
+function setupCanvasEvents() {
+  const area = document.getElementById('canvasArea');
+
+  // pan
+  area.addEventListener('mousedown', e => {
+    if (e.target.closest('.agent-node') || e.target.closest('#minimap')) return;
+    isPanning = true;
+    panStartX = e.clientX - panX;
+    panStartY = e.clientY - panY;
+    area.classList.remove('dragging-node');
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (isPanning) {
+      panX = e.clientX - panStartX;
+      panY = e.clientY - panStartY;
+      applyTransform();
+      renderConnections();
+      renderMinimap();
+    }
+    if (dragAgent) {
+      handleDragMove(e.clientX, e.clientY);
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isPanning) isPanning = false;
+    if (dragAgent) endDragNode();
+  });
+
+  // touch
+  area.addEventListener('touchstart', e => {
+    if (e.target.closest('.agent-node') || e.target.closest('#minimap')) return;
+    if (e.touches.length === 1) {
+      isPanning = true;
+      panStartX = e.touches[0].clientX - panX;
+      panStartY = e.touches[0].clientY - panY;
+    }
+  }, { passive: false });
+
+  area.addEventListener('touchmove', e => {
+    if (isPanning && e.touches.length === 1) {
+      e.preventDefault();
+      panX = e.touches[0].clientX - panStartX;
+      panY = e.touches[0].clientY - panStartY;
+      applyTransform();
+      renderConnections();
+      renderMinimap();
+    }
+    if (dragAgent && e.touches.length === 1) {
+      e.preventDefault();
+      handleDragMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  area.addEventListener('touchend', () => {
+    isPanning = false;
+    if (dragAgent) endDragNode();
+  });
+
+  // zoom
+  area.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = -e.deltaY * 0.001;
+    const newZoom = Math.max(0.2, Math.min(3, zoom + delta));
+
+    // zoom towards cursor
+    const rect = area.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    panX = mx - (mx - panX) * (newZoom / zoom);
+    panY = my - (my - panY) * (newZoom / zoom);
+    zoom = newZoom;
+
+    applyTransform();
+    renderConnections();
+    renderMinimap();
+  }, { passive: false });
+
+  // click on empty canvas = deselect
+  area.addEventListener('click', e => {
+    if (!e.target.closest('.agent-node') && !e.target.closest('#minimap') && !e.target.closest('#sidePanel')) {
+      deselectAll();
+    }
+  });
+}
+
+function applyTransform() {
+  const t = document.getElementById('canvasTransform');
+  t.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  document.getElementById('zoomLevel').textContent = Math.round(zoom * 100) + '%';
+}
+
+function zoomBy(delta) {
+  const area = document.getElementById('canvasArea');
+  const newZoom = Math.max(0.2, Math.min(3, zoom + delta));
+  const cx = area.clientWidth / 2;
+  const cy = area.clientHeight / 2;
+  panX = cx - (cx - panX) * (newZoom / zoom);
+  panY = cy - (cy - panY) * (newZoom / zoom);
+  zoom = newZoom;
+  applyTransform();
+  renderConnections();
+  renderMinimap();
+}
+
+function resetZoom() {
+  zoom = 1;
+  centerView();
+  renderConnections();
+  renderMinimap();
+}
+
+/* ═══════════════════════════════════════════
+   DRAG NODES
+   ═══════════════════════════════════════════ */
+function startDragNode(e, agent) {
+  e.stopPropagation();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+  dragAgent = agent;
+  dragOffsetX = clientX - (agent.position.x * zoom + panX);
+  dragOffsetY = clientY - (agent.position.y * zoom + panY);
+
+  const nodeEl = document.querySelector(`.agent-node[data-id="${agent.id}"]`);
+  if (nodeEl) nodeEl.classList.add('dragging');
+  document.getElementById('canvasArea').classList.add('dragging-node');
+  nodeEl._didDrag = false;
+  nodeEl._dragStartX = clientX;
+  nodeEl._dragStartY = clientY;
+}
+
+function handleDragMove(clientX, clientY) {
+  if (!dragAgent) return;
+  const newX = (clientX - dragOffsetX - panX) / zoom;
+  const newY = (clientY - dragOffsetY - panY) / zoom;
+  dragAgent.position.x = Math.round(newX);
+  dragAgent.position.y = Math.round(newY);
+
+  const nodeEl = document.querySelector(`.agent-node[data-id="${dragAgent.id}"]`);
+  if (nodeEl) {
+    nodeEl.style.left = dragAgent.position.x + 'px';
+    nodeEl.style.top = dragAgent.position.y + 'px';
+
+    // check if actually moved
+    const dx = Math.abs(clientX - (nodeEl._dragStartX || 0));
+    const dy = Math.abs(clientY - (nodeEl._dragStartY || 0));
+    if (dx > 4 || dy > 4) nodeEl._didDrag = true;
+  }
+
+  renderConnections();
+  renderMinimap();
+}
+
+function endDragNode() {
+  if (!dragAgent) return;
+  const nodeEl = document.querySelector(`.agent-node[data-id="${dragAgent.id}"]`);
+  if (nodeEl) nodeEl.classList.remove('dragging');
+  document.getElementById('canvasArea').classList.remove('dragging-node');
+  dragAgent = null;
+  autoSave();
+}
+
+/* ═══════════════════════════════════════════
+   SELECTION & PANEL
+   ═══════════════════════════════════════════ */
+function selectAgent(id) {
+  selectedId = id;
+  document.querySelectorAll('.agent-node').forEach(n => n.classList.toggle('selected', n.dataset.id === id));
+  openPanel(id);
+  renderMinimap();
+}
+
+function deselectAll() {
+  selectedId = null;
+  document.querySelectorAll('.agent-node').forEach(n => n.classList.remove('selected'));
+  closePanel();
+  renderMinimap();
+}
+
+function openPanel(id) {
+  const agent = agents.find(a => a.id === id);
+  if (!agent) return;
+
+  const panel = document.getElementById('sidePanel');
+  const body = document.getElementById('panelBody');
+
+  const otherAgents = agents.filter(a => a.id !== id);
+  const reportsOptions = otherAgents.map(a =>
+    `<option value="${a.id}" ${agent.reportsTo === a.id ? 'selected' : ''}>${a.emoji} ${escHtml(a.name)}</option>`
+  ).join('');
+
+  body.innerHTML = `
+    <div class="field-group">
+      <label>Avatar</label>
+      <div class="emoji-picker-row">
+        <span class="emoji-current" id="emojiCurrent" onclick="toggleEmojiPicker()">${agent.emoji}</span>
+        <span style="color:var(--text-muted);font-size:12px;">Click to change</span>
+      </div>
+      <div class="emoji-grid" id="emojiGrid">
+        ${EMOJIS.map(e => `<span class="emoji-option" onclick="pickEmoji('${e}')">${e}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Name</label>
+      <input class="field-input" id="pName" value="${escAttr(agent.name)}" oninput="updateField('name', this.value)">
+    </div>
+
+    <div class="field-group">
+      <label>Role / Title</label>
+      <input class="field-input" id="pRole" value="${escAttr(agent.role)}" oninput="updateField('role', this.value)">
+    </div>
+
+    <div class="field-group">
+      <label>Description</label>
+      <textarea class="field-textarea" id="pDesc" oninput="updateField('description', this.value)">${escHtml(agent.description)}</textarea>
+    </div>
+
+    <div class="field-group">
+      <label>System Prompt / Instructions</label>
+      <textarea class="field-textarea mono" id="pPrompt" oninput="updateField('prompt', this.value)">${escHtml(agent.prompt)}</textarea>
+    </div>
+
+    <div class="field-group">
+      <label>Autonomy Level</label>
+      <div class="autonomy-options">
+        <button class="autonomy-btn ${agent.autonomy === 'full' ? 'active-full' : ''}" onclick="setAutonomy('full')">🟢 Full Auto</button>
+        <button class="autonomy-btn ${agent.autonomy === 'semi' ? 'active-semi' : ''}" onclick="setAutonomy('semi')">🟡 Semi</button>
+        <button class="autonomy-btn ${agent.autonomy === 'manual' ? 'active-manual' : ''}" onclick="setAutonomy('manual')">🔴 Manual</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Reports To</label>
+      <select class="field-select" id="pReportsTo" onchange="updateField('reportsTo', this.value || null)">
+        <option value="">— None (top level) —</option>
+        ${reportsOptions}
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label>Schedule</label>
+      <input class="field-input" id="pSchedule" value="${escAttr(agent.schedule)}" oninput="updateField('schedule', this.value)" placeholder="e.g., Daily 9:00 AM or */5 * * * *">
+    </div>
+
+    <div class="field-group">
+      <label>Status</label>
+      <div class="status-toggle">
+        <button class="status-btn ${agent.status === 'active' ? 'active-on' : ''}" onclick="setStatus('active')">🟢 Active</button>
+        <button class="status-btn ${agent.status === 'paused' ? 'active-off' : ''}" onclick="setStatus('paused')">⏸ Paused</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btnDelete').onclick = () => deleteAgent(id);
+  panel.classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('sidePanel').classList.remove('open');
+  emojiPickerOpen = false;
+}
+
+function updateField(field, value) {
+  const agent = agents.find(a => a.id === selectedId);
+  if (!agent) return;
+  if (field === 'reportsTo' && value === '') value = null;
+
+  // prevent circular reporting
+  if (field === 'reportsTo' && value) {
+    let check = value;
+    let depth = 0;
+    while (check && depth < 50) {
+      if (check === agent.id) {
+        toast('⚠️ Circular reporting detected!');
+        document.getElementById('pReportsTo').value = agent.reportsTo || '';
+        return;
+      }
+      const parent = agents.find(a => a.id === check);
+      check = parent ? parent.reportsTo : null;
+      depth++;
+    }
+  }
+
+  agent[field] = value;
+  renderAll();
+  autoSave();
+}
+
+function setAutonomy(level) {
+  updateField('autonomy', level);
+  if (selectedId) openPanel(selectedId);
+}
+
+function setStatus(status) {
+  updateField('status', status);
+  if (selectedId) openPanel(selectedId);
+}
+
+function toggleEmojiPicker() {
+  emojiPickerOpen = !emojiPickerOpen;
+  const grid = document.getElementById('emojiGrid');
+  if (grid) grid.classList.toggle('open', emojiPickerOpen);
+}
+
+function pickEmoji(emoji) {
+  const agent = agents.find(a => a.id === selectedId);
+  if (!agent) return;
+  agent.emoji = emoji;
+  emojiPickerOpen = false;
+  renderAll();
+  if (selectedId) openPanel(selectedId);
+  autoSave();
+}
+
+/* ═══════════════════════════════════════════
+   ADD / DELETE AGENTS
+   ═══════════════════════════════════════════ */
+function addAgent() {
+  const area = document.getElementById('canvasArea');
+  const cx = (-panX + area.clientWidth / 2) / zoom - NODE_W / 2;
+  const cy = (-panY + area.clientHeight / 2) / zoom - NODE_H / 2;
+
+  const id = 'agent_' + Date.now();
+  const agent = {
+    id,
+    name: 'New Agent',
+    emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+    role: 'Untitled Role',
+    description: '',
+    prompt: '',
+    autonomy: 'semi',
+    reportsTo: null,
+    schedule: '',
+    status: 'active',
+    position: { x: Math.round(cx), y: Math.round(cy) }
+  };
+
+  agents.push(agent);
+  renderAll();
+  selectAgent(id);
+  autoSave();
+  toast('✨ Agent added');
+}
+
+function deleteAgent(id) {
+  const agent = agents.find(a => a.id === id);
+  if (!agent) return;
+  if (!confirm(`Delete "${agent.name}"? This cannot be undone.`)) return;
+
+  // unlink children
+  agents.forEach(a => { if (a.reportsTo === id) a.reportsTo = null; });
+  agents = agents.filter(a => a.id !== id);
+
+  if (selectedId === id) {
+    selectedId = null;
+    closePanel();
+  }
+
+  renderAll();
+  autoSave();
+  toast('🗑️ Agent deleted');
+}
+
+/* ═══════════════════════════════════════════
+   SAVE / LOAD / EXPORT
+   ═══════════════════════════════════════════ */
+function getProjectData() {
+  return {
+    name: document.getElementById('projectName').value || 'Tropa de Elite',
+    version: 1,
+    agents: agents.map(a => ({ ...a }))
+  };
+}
+
+function autoSave() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(getProjectData()));
+}
+
+function saveProject() {
+  autoSave();
+  downloadJSON(getProjectData(), 'tropa-config.json');
+  toast('💾 Saved & downloaded');
+}
+
+function exportProject() {
+  downloadJSON(getProjectData(), 'tropa-config.json');
+  toast('📤 Exported');
+}
+
+function downloadJSON(data, filename) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function loadProject(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.agents && Array.isArray(data.agents)) {
+        agents = data.agents;
+        document.getElementById('projectName').value = data.name || 'Tropa de Elite';
+        selectedId = null;
+        closePanel();
+        renderAll();
+        autoSave();
+        setTimeout(centerView, 50);
+        toast('📂 Project loaded');
+      } else {
+        toast('⚠️ Invalid file format');
+      }
+    } catch(err) {
+      toast('⚠️ Failed to parse JSON');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+/* ═══════════════════════════════════════════
+   UTILS
+   ═══════════════════════════════════════════ */
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ═══════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+   ═══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  // Escape → close panel
+  if (e.key === 'Escape') {
+    deselectAll();
+  }
+  // Delete / Backspace → delete selected (if not in input)
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId && !e.target.closest('input, textarea, select')) {
+    deleteAgent(selectedId);
+  }
+  // Ctrl/Cmd + S → save
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveProject();
+  }
+  // Ctrl/Cmd + N → new agent
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+    e.preventDefault();
+    addAgent();
+  }
+  // Zoom with Ctrl/Cmd + / -
+  if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+    e.preventDefault();
+    zoomBy(0.15);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+    e.preventDefault();
+    zoomBy(-0.15);
+  }
+  // Ctrl/Cmd + 0 → reset zoom
+  if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+    e.preventDefault();
+    resetZoom();
+  }
+});
+
+/* ═══════════════════════════════════════════
+   BOOT
+   ═══════════════════════════════════════════ */
+init();
+</script>
+</body>
+</html>
